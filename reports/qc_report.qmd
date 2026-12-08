@@ -1,0 +1,24 @@
+---
+title: "Original Sample QC: RNA"
+jupyter: python3
+---
+
+```{python}
+import pandas as pd
+from pathlib import Path
+import json
+```
+
+{{< include blocks/_summary.qmd >}}
+
+## QC Result of RNA
+
+{{< include blocks/ndu/_result.qmd >}}
+
+{{< include blocks/qbt4/_result.qmd >}}
+
+## QC Method
+
+{{< include blocks/ndu/_method.qmd >}}
+
+{{< include blocks/qbt4/_method.qmd >}}

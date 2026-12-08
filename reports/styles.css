@@ -1,0 +1,47 @@
+/* Instrument headings */
+
+h3 {
+    color: #233e57;
+    font-size: 16px;
+    font-weight: 600;
+    margin-top: 22px;
+    margin-bottom: 12px;
+}
+
+h4 {
+    color: #475569;
+    font-size: 14px;
+    font-weight: 600;
+    margin-top: 16px;
+}
+
+/* Method blocks */
+
+.qc-method {
+    font-size: 13px;
+    line-height: 1.8;
+    margin-bottom: 24px;
+}
+
+.qc-method p {
+    margin-bottom: 10px;
+}
+
+/* Instrument result blocks */
+
+.ndu-result,
+.qbt4-result {
+    margin-bottom: 24px;
+}
+
+.qbt4-result table {
+    font-size: 11px;
+}
+
+.qc-block th {
+    vertical-align: middle;
+}
+
+.qc-block td {
+    vertical-align: middle;
+}

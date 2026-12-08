@@ -1,0 +1,61 @@
+### Qubit 4 Fluorometer
+
+::: {.qc-block .qbt4-result}
+
+```{python}
+#| output: asis
+
+qbt4_assays = [
+    {
+        "protocol": "RNA",
+        "kit": "RNA Broad Range",
+        "catalog": "Q10211",
+        "supplier": "Invitrogen"
+    },
+    {
+        "protocol": "RNA",
+        "kit": "RNA High Sensitive",
+        "catalog": "Q32855",
+        "supplier": "Invitrogen"
+    }
+]
+
+qbt4_columns = [
+    "#",
+    "Sample Name",
+    "Sample Volume [μL]",
+    "Dilution Factor",
+    "Tube Conc. [ng/μL]",
+    "Original Conc. [ng/mL]",
+    "Vol. [μL]",
+    "Total Amount [ng]",
+    "Result",
+    "Note"
+]
+
+for assay in qbt4_assays:
+
+    print(f"\n#### {assay['kit']}\n")
+
+    metadata = pd.DataFrame([
+        ["Platform", "Qubit 4 Fluorometer",
+         "Protocol name", assay["protocol"]],
+        ["Kit name", assay["kit"],
+         "Cat. No.", assay["catalog"]],
+        ["Supplier", assay["supplier"], "", ""]
+    ])
+
+    print(metadata.to_markdown(index=False, headers=[]))
+
+    print()
+
+    qbt4_table = pd.DataFrame(
+        [[i] + [""] * 9 for i in range(1, 6)],
+        columns=qbt4_columns
+    )
+
+    print(qbt4_table.to_markdown(index=False))
+    print()
+```
+
+:::

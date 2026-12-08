@@ -1,0 +1,38 @@
+---
+title: "RNA QC Report"
+subtitle: "NanoDrop Ultra"
+jupyter: python3
+params:
+  input_file: "data/parsed/RNA 2026_11_09 04_38_06 PM_20261109165516.json"
+---
+
+```{python}
+#| tags: [parameters]
+
+input_file = "data/parsed/RNA 2026_11_09 04_38_06 PM_20261109165516.json"
+```
+
+```{python}
+from pathlib import Path
+import json
+
+file = Path(input_file)
+
+with file.open(encoding="utf-8") as f:
+    data = json.load(f)
+```
+
+## Measurement Information
+
+```{python}
+from IPython.display import display, Markdown
+
+display(Markdown(f"**Source:** {file.name}"))
+display(Markdown(f"**Instrument:** NanoDrop Ultra"))
+```
+
+## Parsed Data
+
+```{python}
+print(json.dumps(data, indent=2, ensure_ascii=False))
+```
