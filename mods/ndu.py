@@ -1,37 +1,38 @@
-#  parser.py
-#
-"""NanoDrop Ultra exported CSV parser. Importing this module has no side effects."""
-#
-# python nanodrop_parser.py "nanodrop.csv"
-# python nanodrop_parser.py "nanodrop.csv" -o result.json
-#
-# NanoDrop Ultra
-# formatting: CSV (recommended), NDU
-# Metadata: 장비 시리얼번호, 사용자, application
-# Measurement: Sample Name, 측정일시, 농도, 순도, 흡광도
-# Spectrum: abosorbance by wavelength
-#
-#
-# DEFS
-# read_csv()
-# parse_metadata()
-# parse_dsdna()
-# parse_ssdna()
-# parse_rna()
-# parse_na()
-# parse_csv()
-# csv_to_json()
+"""NanoDrop absorbance CSV -> JSON (UTF-16, tab-delimited). No NDU decoding.
 
-import csv
-import json
-import math
-from pathlib import Path
-from datetime import datetime
+Metadata: serial number, user, application and other exported fields.
+Measurements: sample name, timestamp, concentration, purity and absorbance.
+Spectrum: wavelength_nm and aligned spectrum_absorbance per measurement.
 
+Only UltraC RNA has been checked against a real export. Other profiles require
+the same layout. Identify the device by its exported serial number.
+"""
 
 import csv
 import io
+import json
+import math
+from datetime import datetime
 from pathlib import Path
+
+
+# Only prefixes confirmed by the core belong here.
+SERIAL_PREFIXES = {"NUC": "NanoDrop UltraC"}
+
+# Names identify the instrument, not a guarantee of export compatibility.
+MODELS = (
+    "NanoDrop Ultra", "NanoDrop UltraC", "NanoDrop Ultra FL", "NanoDrop UltraC FL",
+    "NanoDrop One", "NanoDrop OneC", "NanoDrop Eight", "NanoDrop Lite Plus",
+    "NanoDrop 2000", "NanoDrop 2000c",
+)
+
+
+def _model_name(value):
+    name = value.strip().casefold().removeprefix("nanodrop ").replace(" ", "")
+    for model in MODELS:
+        if model.removeprefix("NanoDrop ").casefold().replace(" ", "") == name:
+            return model
+    raise ValueError(f"Unsupported NanoDrop model: {value!r}")
 
 
 def read_csv(source):
@@ -73,7 +74,7 @@ def _numeric(value):
     return result
 
 
-def parse_rna(header, rows):
+def parse_nucleic_acid(header, rows):
     fields = {'ng/µL': 'concentration_ng_ul', 'A260/A280': 'a260_a280',
               'A260/A230': 'a260_a230', 'A260': 'a260', 'A280': 'a280'}
     header = [v.strip().replace('μ', 'µ') for v in header]
@@ -117,6 +118,10 @@ def parse_rna(header, rows):
             'measurements': measurements}
 
 
+def parse_rna(header, rows):
+    return parse_nucleic_acid(header, rows)
+
+
 def parse_dsdna(header, rows):
     return parse_nucleic_acid(header, rows)
 
@@ -125,25 +130,48 @@ def parse_ssdna(header, rows):
     return parse_nucleic_acid(header, rows)
 
 
-def parse_csv(file_path):
+APPLICATIONS = {
+    "dsDNA": parse_dsdna,
+    "ssDNA": parse_ssdna,
+    "RNA": parse_rna,
+}
+
+
+def parse_csv(file_path, *, model=None):
     path = Path(file_path)
+    if path.suffix.casefold() != ".csv":
+        raise ValueError("Only NanoDrop CSV exports are supported")
     rows = read_csv(path)
     header_idx = next((i for i, row in enumerate(rows)
                        if [v.strip() for v in row[:3]] == ['#', 'Date', 'Sample Name']), None)
     if header_idx is None:
         raise ValueError('NanoDrop measurement header not found')
     metadata = parse_metadata(rows[:header_idx])
-    application = metadata.get('Application', '').strip().casefold()
-    parsers = {'dsdna': parse_dsdna, 'ssdna': parse_ssdna, 'rna': parse_rna}
-    if application not in parsers:
-        raise ValueError(f'Unsupported application: {application!r}')
-    data = parsers[application](rows[header_idx], rows[header_idx+1:])
-    return {'schema_version': '1.0', 'instrument': 'NanoDrop Ultra',
-            'application': {'dsdna': 'dsDNA', 'ssdna': 'ssDNA', 'rna': 'RNA'}[application],
+    serial = metadata.get("Serial Number", "")
+    instrument = SERIAL_PREFIXES.get(serial[:3].upper())
+    if model is not None:
+        requested = _model_name(model)
+        if instrument and requested != instrument:
+            raise ValueError(f"Conflicting models: serial indicates {instrument}, got {requested}")
+        instrument = requested
+    for key in ("Instrument Model", "Model", "Instrument Type"):
+        if metadata.get(key):
+            exported = _model_name(metadata[key])
+            if instrument and instrument != exported:
+                raise ValueError(f"Conflicting models: {instrument} and {exported}")
+            instrument = exported
+
+    raw = metadata.get("Application", "").casefold()
+    application = next((app for app in APPLICATIONS if app.casefold() == raw), None)
+    if not application:
+        raise ValueError(f"Unsupported application: {raw!r}")
+    data = APPLICATIONS[application](rows[header_idx], rows[header_idx+1:])
+    return {'schema_version': '1.0', 'instrument': instrument or 'NanoDrop (unknown model)',
+            'application': application,
             'source_file': path.name, 'metadata': metadata, **data}
 
 
-def csv_to_json(file_path, output_path=None):
+def csv_to_json(file_path, output_path=None, *, model=None):
 
     source = Path(file_path)
 
@@ -157,7 +185,7 @@ def csv_to_json(file_path, output_path=None):
     if source.resolve() == output.resolve():
         raise ValueError("Output must differ from input")
 
-    data = parse_csv(source)
+    data = parse_csv(source, model=model)
 
     output.write_text(
         json.dumps(

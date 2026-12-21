@@ -1,6 +1,6 @@
 ---
 title: "RNA QC Report"
-subtitle: "NanoDrop Ultra"
+subtitle: "NanoDrop"
 jupyter: python3
 params:
   input_file: "data/parsed/RNA 2026_11_09 04_38_06 PM_20261109165516.json"
@@ -28,7 +28,8 @@ with file.open(encoding="utf-8") as f:
 from IPython.display import display, Markdown
 
 display(Markdown(f"**Source:** {file.name}"))
-display(Markdown(f"**Instrument:** NanoDrop Ultra"))
+print("Serial Number:", data["metadata"].get("Serial Number") or "—")
+print("Instrument:", data["instrument"])
 ```
 
 ## Parsed Data

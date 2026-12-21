@@ -1,24 +1,50 @@
 ---
-title: "Original Sample QC: RNA"
+title: "Original Sample QC: Nucleic Acids"
 jupyter: python3
 ---
 
 ```{python}
-import pandas as pd
-from pathlib import Path
 import json
+from pathlib import Path
+import os
+from mods.ndu import parse_csv
+from mods.ndu_report import build_report_data
+
+source = os.environ.get("QC_NANODROP")
+if not source:
+    files = list(Path("data/parsed").glob("*.json"))
+    if len(files) != 1:
+        raise ValueError("Select one NanoDrop JSON or CSV with QC_NANODROP")
+    source = files[0]
+source = Path(source)
+if source.suffix.lower() == ".json":
+    run = build_report_data(json.loads(source.read_text(encoding="utf-8")))
+else:
+    run = build_report_data(parse_csv(source, model=os.getenv("QC_NANODROP_MODEL")))
+application = run["metadata"]["Application"]
+instrument = run["instrument"]
+if not run["measurements"]:
+    raise ValueError("Expected a non-empty NanoDrop run")
+rows = run["measurements"]
+if len(rows) != run["measurement_count"]:
+    raise ValueError("NanoDrop measurement count mismatch")
+name_count = len({r["sample_name"].strip() for r in rows if r["sample_name"].strip()})
 ```
 
 {{< include blocks/_summary.qmd >}}
 
-## QC Result of RNA
+## QC Result of `{python} application`
 
 {{< include blocks/ndu/_result.qmd >}}
 
-{{< include blocks/qbt4/_result.qmd >}}
+### Qubit 4 Fluorometer
+
+데이터 미제공
+
+### TapeStation
+
+데이터 미제공
 
 ## QC Method
 
 {{< include blocks/ndu/_method.qmd >}}
-
-{{< include blocks/qbt4/_method.qmd >}}

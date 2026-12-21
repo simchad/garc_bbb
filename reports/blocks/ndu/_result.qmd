@@ -1,32 +1,36 @@
-### NanoDrop Ultra
+### `{python} instrument`
 
 ::: {.qc-block .ndu-result}
 
-| Platform | NanoDrop Ultra | Protocol name | NA |
+| Platform | `{python} instrument` | Application | `{python} application` |
 |:---------|:---------------|:--------------|:---|
-| Kit name | NA | Cat. No. | NA |
-| Supplier | Thermo | | |
+| Source | `{python} run["source_file"]` | Supplier | Thermo |
 
 ```{python}
 #| output: asis
 
-ndu_columns = [
-    "#",
-    "Sample Name",
-    "260/280",
-    "260/230",
-    "Spectrometer Conc. [ng/μL]",
-    "Vol. [μL]",
-    "Total Amount [ng]",
-    "Result"
-]
+from html import escape
 
-ndu_table = pd.DataFrame(
-    [[i] + [""] * 7 for i in range(1, 9)],
-    columns=ndu_columns
-)
-
-print(ndu_table.to_markdown(index=False))
+columns = {
+    "measurement_index": "#",
+    "sample_name": "Sample Name",
+    "measured_at": "Measured at",
+    "a260_a280": "260/280",
+    "a260_a230": "260/230",
+    "concentration_ng_ul": "Conc. [ng/µL]",
+}
+print("<table><thead><tr>")
+for label in columns.values():
+    print(f"<th>{escape(label)}</th>")
+print("</tr></thead><tbody>")
+for row in rows:
+    print("<tr>")
+    for key in columns:
+        value = row[key]
+        text = "—" if value is None else escape(str(value))
+        print(f"<td>{text}</td>")
+    print("</tr>")
+print("</tbody></table>")
 ```
 
 :::
