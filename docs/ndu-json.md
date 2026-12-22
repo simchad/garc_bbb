@@ -1,6 +1,6 @@
 ﻿# NanoDrop CSV → JSON 필드 매뉴얼
 
-[파서](../mods/ndu.py) · [검증한 RNA JSON](../data/parsed/RNA%202026_11_09%2004_38_06%20PM_20261109165516.json) · 스키마 1.0
+[파서](../mods/ndu.py) · [검증한 RNA JSON](../data/M010001/parsed/RNA%202026_11_09%2004_38_06%20PM_20261109165516.json) · 스키마 1.0
 
 NanoDrop UltraC의 RNA 내보내기 파일 1개를 기준으로 작성했다. 13개 측정 행 모두 같은 9개 키를 가진다. 아래 표는 현재 JSON의 구조이며, 리포트에 넘길 항목은 5절에서 정의한다.
 
@@ -60,14 +60,16 @@ NanoDrop UltraC의 RNA 내보내기 파일 1개를 기준으로 작성했다. 13
 - 중첩 객체(09): `metadata` 아래의 `Application`만 사용한다. 최상위 `application`은 제외한다.
 - 측정 행(12~17): 3절의 전달 항목 6개. 행 순서, 반복 측정, 결측값을 유지한다.
 
+측정 일시는 내부 참조용으로 유지하며 Sample Name에는 시료명만 표시한다. 보고서 생성 시 입력표의 부피로 Total Amount를 계산하고 result와 note를 별개로 표시한다. 이 값은 원본 JSON에 추가하지 않는다. [Sample Data Table 규칙](ndu-report.md)을 참조한다.
+
 ```python
 import json
 from pathlib import Path
 from mods.ndu_report import build_report_data
 
-parsed = json.loads(Path("data/parsed/example.json").read_text(encoding="utf-8"))
+parsed = json.loads(Path("data/M010001/parsed/example.json").read_text(encoding="utf-8"))
 report = build_report_data(parsed)
 print(report["metadata"]["Application"], report["measurement_count"])
 ```
 
-예제 경로는 실제 파일명으로 바꾼다. [통합 리포트](../reports/qc_report.qmd)는 기본적으로 data/parsed에 있는 JSON 한 개를 사용한다. 파일이 여러 개이거나 CSV를 직접 사용할 때는 환경 변수 QC_NANODROP에 파일 경로를 지정한다.
+예제 경로는 실제 파일명으로 바꾼다. [통합 리포트](../reports/qc_report.qmd)는 [관리번호별 메타파일](../data/M010001/qc_manifest.csv)에서 해당 보고서의 NanoDrop 파일을 순서대로 읽는다. [실행 방법](../reports/_structure.md)을 참고한다.

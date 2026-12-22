@@ -1,2 +1,17 @@
 /.quarto/
 **/*.quarto_ipynb
+
+# Keep shared CSV files and the example project.
+/data/*/
+!/data/26M000000/
+/data/*.png
+
+# Keep the example report directory.
+/output/*/
+!/output/reports/
+/output/reports/*/
+!/output/reports/M000000/
+
+# Local development notes and their retrieval copies.
+/devlog/
+/RAG/guides/devlog/

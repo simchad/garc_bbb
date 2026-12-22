@@ -1,50 +1,22 @@
 ---
-title: "Original Sample QC: Nucleic Acids"
+pagetitle: Original Sample QC Report
+lang: ko
 jupyter: python3
+format:
+  html:
+    page-layout: full
+    anchor-sections: false
 ---
 
 ```{python}
-import json
-from pathlib import Path
+#| output: asis
 import os
-from mods.ndu import parse_csv
-from mods.ndu_report import build_report_data
+from mods.qc_report import load_report, render_body, styles
 
-source = os.environ.get("QC_NANODROP")
-if not source:
-    files = list(Path("data/parsed").glob("*.json"))
-    if len(files) != 1:
-        raise ValueError("Select one NanoDrop JSON or CSV with QC_NANODROP")
-    source = files[0]
-source = Path(source)
-if source.suffix.lower() == ".json":
-    run = build_report_data(json.loads(source.read_text(encoding="utf-8")))
-else:
-    run = build_report_data(parse_csv(source, model=os.getenv("QC_NANODROP_MODEL")))
-application = run["metadata"]["Application"]
-instrument = run["instrument"]
-if not run["measurements"]:
-    raise ValueError("Expected a non-empty NanoDrop run")
-rows = run["measurements"]
-if len(rows) != run["measurement_count"]:
-    raise ValueError("NanoDrop measurement count mismatch")
-name_count = len({r["sample_name"].strip() for r in rows if r["sample_name"].strip()})
+data = load_report(os.getenv("QC_PROJECT"), os.getenv("QC_APPLICATION"),
+                   single=os.getenv("QC_NANODROP"))
+print("```{=html}")
+print(f"<style>{styles()}</style>")
+print(render_body(data))
+print("```")
 ```
-
-{{< include blocks/_summary.qmd >}}
-
-## QC Result of `{python} application`
-
-{{< include blocks/ndu/_result.qmd >}}
-
-### Qubit 4 Fluorometer
-
-데이터 미제공
-
-### TapeStation
-
-데이터 미제공
-
-## QC Method
-
-{{< include blocks/ndu/_method.qmd >}}

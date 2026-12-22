@@ -3,13 +3,13 @@ title: "RNA QC Report"
 subtitle: "NanoDrop"
 jupyter: python3
 params:
-  input_file: "data/parsed/RNA 2026_11_09 04_38_06 PM_20261109165516.json"
+  input_file: "data/M010001/parsed/RNA 2026_11_09 04_38_06 PM_20261109165516.json"
 ---
 
 ```{python}
 #| tags: [parameters]
 
-input_file = "data/parsed/RNA 2026_11_09 04_38_06 PM_20261109165516.json"
+input_file = "data/M010001/parsed/RNA 2026_11_09 04_38_06 PM_20261109165516.json"
 ```
 
 ```{python}

@@ -1,0 +1,95 @@
+<article class="qc">
+<header>
+<div class="report-id">
+<div class="project-number">{{ summary[0][1] }}</div>
+<div class="version">GARCREPORT_V2_261223</div>
+</div>
+{% set left = logo("left") %}
+{% set right = logo("right") %}
+{% if left or right %}
+<div class="logos">
+<div class="logo">{% if left %}<img src="{{ left }}" alt="">{% endif %}</div>
+<div class="logo">{% if right %}<img src="{{ right }}" alt="">{% endif %}</div>
+</div>
+{% endif %}
+<h1>Original Sample QC Report</h1>
+</header>
+
+<h2>Summary</h2>
+<div class="scroll">
+{% for group in [summary[:3], summary[3:]] %}
+<table class="summary" aria-label="{{ '의뢰 정보' if loop.first else '검사 정보' }}">
+<thead><tr>{% for label, value in group %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+<tbody><tr>{% for label, value in group %}<td>{{ value }}</td>{% endfor %}</tr></tbody>
+</table>
+{% endfor %}
+</div>
+<div class="info">{{ info }}</div>
+
+<h2>QC Result of {{ application }}</h2>
+{% for platform in platforms %}
+<section class="{{ platform.key }}">
+<div class="scroll metadata">
+<table aria-label="{{ platform.title }} Platform Metadata">
+<colgroup><col><col><col><col><col><col></colgroup>
+<tbody>
+<tr>
+<th>Platform</th><td colspan="2">{{ platform.title }}</td>
+<th>Protocol name</th><td colspan="2">{{ platform.info.protocol }}</td>
+</tr>
+<tr>
+<th>Kit</th><td>{{ platform.info.kit }}</td>
+<th>Cat. No.</th><td>{{ platform.info.catalog }}</td>
+<th>Supplier</th><td>{{ platform.info.supplier }}</td>
+</tr>
+</tbody>
+</table>
+</div>
+{% for run in platform.tables %}
+<div class="scroll">
+{% if platform.key == "nanodrop" %}
+<table class="ndu" aria-label="NanoDrop Sample Data Table {{ loop.index }}">
+<colgroup><col class="idx"><col class="sample"><col span="2" class="purity"><col class="conc"><col class="vol"><col class="amount"><col class="result"><col class="note"></colgroup>
+<thead><tr>
+<th rowspan="2">#</th><th rowspan="2">Sample Name</th><th colspan="2">Purity</th>
+<th rowspan="2">Spectrometer<br>Conc. [ng/µL]</th><th rowspan="2">Vol.<br>[µL]</th>
+<th rowspan="2">Total Amount<br>[ng]</th><th rowspan="2" colspan="2">Note</th>
+</tr><tr><th>260/280</th><th>260/230</th></tr></thead>
+<tbody>
+{% for row in run.measurements %}
+<tr><td>{{ row.measurement_index }}</td>
+<td>{{ row.sample_name if row.sample_name.strip() else "—" }}</td>
+<td>{{ row.a260_a280|fixed(3) }}</td>
+<td>{{ row.a260_a230|fixed(3) }}</td>
+<td>{{ row.concentration_ng_ul|fixed(1) }}</td>
+<td>{{ row.volume_ul or "—" }}</td><td>{{ row.total_amount_ng|fixed(1, group=true) }}</td>
+<td data-field="result">{{ row.result or "—" }}</td><td data-field="note">{{ row.note or "—" }}</td></tr>
+{% endfor %}
+</tbody></table>
+{% else %}
+<table aria-label="{{ platform.title }} Sample Data Table {{ loop.index }}">
+<thead><tr>{% for field in run.headers %}<th>{{ field }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in run.rows %}<tr>{% for value in row %}<td>{{ value or "—" }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+</div>
+{% endfor %}
+</section>
+{% endfor %}
+
+{% if methods %}
+<h2>QC Method</h2>
+{% for method in methods %}
+<section class="method">
+<h3>{{ method.title }}</h3>
+{{ method.body }}
+</section>
+{% endfor %}
+{% if notes %}
+<aside><h3>유의사항</h3>
+<ul>{% for note in notes %}<li>{{ note }}</li>{% endfor %}</ul>
+</aside>
+{% endif %}
+{% endif %}
+<footer>GARC · MULTI-OMICS CORE FACILITY</footer>
+</article>

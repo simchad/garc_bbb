@@ -1,47 +1,96 @@
-/* Instrument headings */
-
-h3 {
-    color: #233e57;
-    font-size: 16px;
-    font-weight: 600;
-    margin-top: 22px;
-    margin-bottom: 12px;
+.qc {
+  --ink: #233b55;
+  --line: #cddae5;
+  --accent: #116964;
+  max-width: 930px;
+  margin: 30px auto;
+  padding: 0 18px;
+  color: var(--ink);
+  font: 14px/1.65 "Segoe UI", "Malgun Gothic", sans-serif;
+  overflow-wrap: anywhere;
 }
-
-h4 {
-    color: #475569;
-    font-size: 14px;
-    font-weight: 600;
-    margin-top: 16px;
+.qc header {
+  container-type: inline-size;
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 18px;
 }
-
-/* Method blocks */
-
-.qc-method {
-    font-size: 13px;
-    line-height: 1.8;
-    margin-bottom: 24px;
+.qc .report-id { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-weight: 600; letter-spacing: .04em; }
+.qc .project-number { font-size: .94em; text-align: left; }
+.qc .version { font-size: .8em; color: #526980; text-align: right; }
+.qc .logos { display: flex; justify-content: space-between; align-items: center; }
+.qc .logo { width: 32%; }
+.qc .logo img { display: block; width: 100%; height: 128px; object-fit: contain; }
+.qc .logo:first-child img { object-position: left center; }
+.qc .logo:last-child img { object-position: right center; }
+.qc h1 {
+  font-size: min(30pt, 7.4cqi);
+  line-height: 1.18;
+  letter-spacing: -.035em;
+  text-align: center;
+  margin: 0;
+  padding-top: 6px;
+  white-space: nowrap;
 }
-
-.qc-method p {
-    margin-bottom: 10px;
+.qc h2 {
+  font-size: 1.18em;
+  background: var(--ink);
+  color: white;
+  margin: 22px 0 14px;
+  padding: 7px 14px;
+  border: 0;
+  border-radius: 4px;
 }
-
-/* Instrument result blocks */
-
-.ndu-result,
-.qbt4-result {
-    margin-bottom: 24px;
+.qc h3 { font-size: 1.1em; margin: 16px 0 6px; }
+.qc h4 { font-size: 1.02em; color: var(--accent); margin: 14px 0 4px; }
+.qc p { margin: 4px 0 8px; }
+.qc .scroll { overflow-x: auto; }
+.qc .scroll + .scroll { margin-top: 16px; }
+.qc table { width: 100%; min-width: 650px; margin: 0; border-collapse: collapse; font-size: .92em; font-variant-numeric: tabular-nums; }
+.qc th, .qc td { text-align: center; padding: 7px 4px; border: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
+.qc th { background: #eaf0f6; }
+.qc .summary, .qc .ndu { table-layout: fixed; }
+.qc .summary + .summary { margin-top: 1.65em; }
+.qc .summary td { font-size: 1.08em; white-space: pre-wrap; }
+.qc .summary:first-child td:first-child { font-weight: 700; }
+.qc .summary + .summary th:nth-child(4) { color: #086444; }
+.qc .summary + .summary th:nth-child(5) { color: #935205; }
+.qc .summary + .summary th:nth-child(6) { color: #ae352b; }
+.qc .info, .qc .method, .qc aside { font-size: .94em; word-break: keep-all; }
+.qc .info ul, .qc aside ul { padding-left: 1.45em; margin: 0 0 8px; }
+.qc .info p:has(+ ul) { margin-bottom: 0; }
+.qc .metadata table { table-layout: fixed; }
+.qc .metadata col:nth-child(1) { width: 14%; }
+.qc .metadata col:nth-child(2) { width: 22%; }
+.qc .metadata col:nth-child(3) { width: 14%; }
+.qc .metadata col:nth-child(4) { width: 17%; }
+.qc .metadata col:nth-child(5) { width: 13%; }
+.qc .metadata col:nth-child(6) { width: 20%; }
+.qc section + section .metadata { margin-top: 24px; }
+.qc .ndu { min-width: 740px; }
+.qc .idx { width: 4%; }
+.qc .sample { width: 14%; }
+.qc .purity { width: 9%; }
+.qc .conc { width: 14%; }
+.qc .vol { width: 7%; }
+.qc .amount { width: 13%; }
+.qc .result { width: 11%; }
+.qc .note { width: 19%; }
+.qc .ndu td:last-child { white-space: pre-wrap; }
+.qc .ndu tbody tr:nth-child(even) { background: #f7fafd; }
+.qc .method + .method, .qc aside, .qc footer { margin-top: 18px; border-top: 1px solid var(--line); }
+.qc aside ul { list-style: circle; }
+.qc footer { padding: 14px 0; font-size: .78em; letter-spacing: .09em; color: #526980; text-align: left; }
+@media screen and (max-width: 900px) {
+  .qc { padding: 0 4px; }
+  .qc .logo { width: 47%; max-width: 298px; }
+  .qc .logo img { height: 80px; }
 }
-
-.qbt4-result table {
-    font-size: 11px;
-}
-
-.qc-block th {
-    vertical-align: middle;
-}
-
-.qc-block td {
-    vertical-align: middle;
+@media print {
+  .qc { margin: 0; padding: 0; font-size: 9pt; print-color-adjust: exact; }
+  .qc header { break-inside: avoid; }
+  .qc .logo img { height: 96px; }
+  .qc .scroll { overflow: visible; }
+  .qc table, .qc .ndu { min-width: 0; }
+  .qc tr, .qc li { break-inside: avoid; }
+  .qc h2, .qc h3, .qc h4, .qc .metadata { break-after: avoid; }
 }
