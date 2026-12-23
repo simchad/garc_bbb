@@ -74,7 +74,7 @@ def attach_samples(runs, path=None):
         return
 
     sources = {name for name, _ in rows}
-    seen = set()
+    selected = {}
     with path.open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream)
         fields = set(reader.fieldnames or [])
@@ -91,10 +91,9 @@ def attach_samples(runs, path=None):
                     raise ValueError
             except (InvalidOperation, ValueError, TypeError) as exc:
                 raise ValueError(f"{path}:{reader.line_num}: invalid index or volume_ul") from exc
-            if key in seen or key not in rows:
+            if key in selected or key not in rows:
                 raise ValueError(f"{path}:{reader.line_num}: duplicate or mismatched sample {key}")
-            seen.add(key)
-            row = rows[key]
+            row = selected[key] = rows[key]
             name = item["sample_name"]
             if name != row["sample_name"]:
                 if row["sample_name"] != f"Sample {key[1]}" or not (name or "").strip():
@@ -104,3 +103,4 @@ def attach_samples(runs, path=None):
                        note=(item.get("note") or "").strip())
             if volume and row["concentration_ng_ul"] is not None:
                 row["total_amount_ng"] = Decimal(str(row["concentration_ng_ul"])) * Decimal(volume)
+    return list(selected.values())

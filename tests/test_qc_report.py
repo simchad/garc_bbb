@@ -86,6 +86,25 @@ class ReportTests(unittest.TestCase):
             self.assertEqual(second["volume_ul"], "")
             self.assertIn("<td>20</td><td>6,647.8</td>", render_html(data))
 
+    def test_manifest_combines_remeasurements_in_order(self):
+        self.manifest.write_text(self.header + self.entry)
+        self.manifest.with_name("sample_manifest.csv").write_text(
+            "source_file,measurement_index,sample_name,volume_ul,result,note\n"
+            "b,1,<A>,20,retest,\na,1,<A>,20,original,\n")
+        path = self.parsed / "a.json"
+        run = json.loads(path.read_text())
+        run["measurements"].append(dict(run["measurements"][0], measurement_index=2,
+                                        sample_name="excluded"))
+        run["measurement_count"] = 2
+        path.write_text(json.dumps(run))
+        data = load_report("M1", manifest=self.manifest)
+        html = render_html(data)
+        self.assertEqual(data["count"], 2)
+        self.assertEqual(html.count('class="ndu"'), 1)
+        self.assertLess(html.index(">retest<"), html.index(">original<"))
+        self.assertNotIn("excluded", html)
+        self.assertIn("<tr><td>2</td>\n<td>&lt;A&gt;", html)
+
     def test_display_and_export(self):
         self.assertEqual(fixed(352.15, 1), "352.2")
         self.assertEqual(fixed(2.1154, 3), "2.115")

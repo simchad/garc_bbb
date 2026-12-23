@@ -57,7 +57,7 @@
 </tr><tr><th>260/280</th><th>260/230</th></tr></thead>
 <tbody>
 {% for row in run.measurements %}
-<tr><td>{{ row.measurement_index }}</td>
+<tr><td>{{ loop.index if run.combined|default(false) else row.measurement_index }}</td>
 <td>{{ row.sample_name if row.sample_name.strip() else "—" }}</td>
 <td>{{ row.a260_a280|fixed(3) }}</td>
 <td>{{ row.a260_a230|fixed(3) }}</td>

@@ -117,8 +117,15 @@ def load_report(project=None, application=None, manifest=None, *, single=None):
         samples = folder / "ndu/sample_manifest.csv"
         if not samples.exists():
             samples = folder / "sample_manifest.csv"
-    attach_samples(runs, samples)
-    rows = [row for run in runs for row in run["measurements"]]
+    selected = attach_samples(runs, samples)
+    platforms = platform_details(DATA / "platform_manifest.csv", tables)
+    if selected and len(runs) > 1:
+        rows = selected
+        for platform in platforms:
+            if platform["key"] == "nanodrop":
+                platform["tables"] = [dict(measurements=rows, combined=True)]
+    else:
+        rows = [row for run in runs for row in run["measurements"]]
     names = {row["sample_name"].strip() for row in rows}
     dates = sorted({row["measured_at"][:10] for row in rows if row["measured_at"]})
     dates = ", ".join(dates) or "—"
@@ -126,7 +133,7 @@ def load_report(project=None, application=None, manifest=None, *, single=None):
     return dict(project=project or "—", application=label, selected_application=application,
                 runs=runs, count=len(rows), name_count=len(names - {""}),
                 dates=dates, summary=read_summary(folder, project, application, dates),
-                platforms=platform_details(DATA / "platform_manifest.csv", tables))
+                platforms=platforms)
 
 
 def render_body(data):
