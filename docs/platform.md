@@ -1,6 +1,6 @@
 # 플랫폼 메타데이터와 Cat. No. 조회
 
-Original Sample QC Report의 장비 정보는 [platform_manifest.csv](../data/platform_manifest.csv)와 [platform.csv](../data/platform.csv)를 연결해서 만든다. [장비별 측정 파일 목록](../data/M010010/qc_manifest.csv)의 source가 있는 플랫폼만 표시한다.
+Original Sample QC Report의 장비 정보는 [platform_manifest.csv](../data/platform_manifest.csv)와 [platform.csv](../data/platform.csv)를 연결해서 만든다. [장비 목록](../data/26M000000/qc_manifest.csv)에 포함되고 측정 데이터가 있는 플랫폼만 표시한다.
 
 ## 장비 공통 입력표
 

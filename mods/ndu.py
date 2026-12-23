@@ -74,6 +74,21 @@ def _numeric(value):
     return result
 
 
+def _parse_measured_at(value):
+    formats = (
+        '%m/%d/%Y %H:%M',
+        '%m/%d/%Y %H:%M:%S',
+        '%m/%d/%Y %I:%M %p',
+        '%m/%d/%Y %I:%M:%S %p',
+    )
+    for date_format in formats:
+        try:
+            return datetime.strptime(value, date_format).isoformat()
+        except ValueError:
+            continue
+    raise ValueError(f'Unsupported measurement date: {value!r}')
+
+
 def parse_nucleic_acid(header, rows):
     fields = {'ng/µL': 'concentration_ng_ul', 'A260/A280': 'a260_a280',
               'A260/A230': 'a260_a230', 'A260': 'a260', 'A280': 'a280'}
@@ -106,7 +121,7 @@ def parse_nucleic_acid(header, rows):
         if len(row) != len(header):
             raise ValueError(f'Unexpected column count: {row[:3]}')
         m = {'measurement_index': int(row[idx['#']]),
-             'measured_at': datetime.strptime(row[idx['Date']], '%m/%d/%Y %H:%M').isoformat(),
+             'measured_at': _parse_measured_at(row[idx['Date']]),
              'sample_name': row[idx['Sample Name']]}
         m.update({key: _numeric(row[idx[name]]) for name, key in fields.items()})
         m['spectrum_absorbance'] = [_numeric(row[i]) for i, _ in spectral]
@@ -137,8 +152,7 @@ APPLICATIONS = {
 }
 
 
-def parse_csv(file_path, *, model=None):
-    path = Path(file_path)
+def read_export(path):
     if path.suffix.casefold() != ".csv":
         raise ValueError("Only NanoDrop CSV exports are supported")
     rows = read_csv(path)
@@ -147,6 +161,12 @@ def parse_csv(file_path, *, model=None):
     if header_idx is None:
         raise ValueError('NanoDrop measurement header not found')
     metadata = parse_metadata(rows[:header_idx])
+    return metadata, rows[header_idx], rows[header_idx+1:]
+
+
+def parse_csv(file_path, *, model=None, export=None):
+    path = Path(file_path)
+    metadata, header, measurements = export or read_export(path)
     serial = metadata.get("Serial Number", "")
     instrument = SERIAL_PREFIXES.get(serial[:3].upper())
     if model is not None:
@@ -165,7 +185,7 @@ def parse_csv(file_path, *, model=None):
     application = next((app for app in APPLICATIONS if app.casefold() == raw), None)
     if not application:
         raise ValueError(f"Unsupported application: {raw!r}")
-    data = APPLICATIONS[application](rows[header_idx], rows[header_idx+1:])
+    data = APPLICATIONS[application](header, measurements)
     return {'schema_version': '1.0', 'instrument': instrument or 'NanoDrop (unknown model)',
             'application': application,
             'source_file': path.name, 'metadata': metadata, **data}

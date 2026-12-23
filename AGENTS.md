@@ -15,7 +15,7 @@
 
 - 한 보고서에는 한 관리번호의 데이터만 사용한다. 입력은 `data/<관리번호>/`, 출력은 `output/reports/<관리번호>/`에 둔다. 두 폴더명과 메타파일의 `project_number`가 일치하는지 확인한다.
 - Summary 표시용 관리번호는 `26-M01-0010`처럼 연도와 하이픈을 포함할 수 있다. 번호 본체가 폴더명 `M010010`과 일치할 때만 연결하고 원문을 표시한다.
-- 관리번호 폴더의 `qc_manifest.csv`를 기준으로 대상 파일을 선택한다. `source`는 메타파일 위치를 기준으로 해석하고 해당 관리번호 폴더 밖의 파일을 사용하지 않는다. 폴더 안의 모든 CSV를 자동으로 측정 파일로 간주하지 않는다.
+- 관리번호 폴더의 `qc_manifest.csv`에는 project_number, platform, application, report 네 열만 두고 조합별로 한 행씩 작성한다. [장비별 경로](reports/_structure.md)에서 해당 관리번호와 application의 측정만 원본 파일명 순으로 읽는다. 관리번호 폴더 밖의 파일은 사용하지 않는다.
 - 장비 원본은 장비별 폴더에, 변환본은 `parsed/`에 보관한다. 같은 측정의 원본 CSV와 JSON을 중복 등록하지 않는다. 사용자 입력표와 원본을 보고서 생성 과정에서 덮어쓰지 않는다.
 - [Summary 입력표](data/M010010/summary_manifest.csv)는 관리번호와 application으로 선택하고 날짜 및 숫자를 문자열 그대로 표시한다. 시료별 부피, 판정과 메모는 별도 sample_manifest.csv에서 읽는다. [장비 공통 입력표](data/platform_manifest.csv)의 platform과 Cat. No.로 [키트 사전](data/platform.csv)을 조회한다. [조회 규칙](docs/platform.md)을 참조한다.
 - 실행 방법과 출력 경로는 [보고서 구조](reports/_structure.md)를 참조한다. 발행본 보존이 필요하면 같은 이름으로 다시 생성하기 전에 기존 파일을 별도 보관한다.
@@ -34,7 +34,7 @@
 ### NanoDrop
 
 - 작업 전 [보고서 규칙](docs/ndu-report.md)과 [JSON 필드 매뉴얼](docs/ndu-json.md)을 읽는다. 표시 정밀도, 열 너비, USB 내보내기 시각은 보고서 규칙을 따른다.
-- `ndu/sample_manifest.csv`가 없으면 관리번호 폴더의 `sample_manifest.csv`를 사용한다. 원본 CSV 파일명과 측정 번호로 행을 찾고 시료명을 대조한다. 입력된 부피, 판정(result)과 메모(note)를 독립적으로 보존한다. 반복 측정을 시료명만으로 합치지 않는다.
+- `ndu/sample_manifest.csv`가 없으면 관리번호 폴더의 `sample_manifest.csv`를 사용한다. 원본 CSV 파일명과 측정 번호로 행을 찾고 시료명을 대조한다. 원본 파일명의 .csv는 생략 가능하며 장비 기본명 `Sample <측정 번호>`에 한해 입력표 시료명을 사용한다. 입력된 부피, 판정(result)과 메모(note)를 독립적으로 보존한다. 반복 측정을 시료명만으로 합치지 않는다.
 - 새 장비의 입력과 출력 규칙은 장비별 문서로 작성해 이 절에서 연결한다. 규칙 변경 시 문서, 구현, 회귀 테스트를 함께 갱신한다.
 
 ## 3. 여러 application을 합치는 보고서의 순서와 규칙

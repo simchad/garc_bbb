@@ -2,15 +2,17 @@
 
 ## 관리번호별 입력
 
-`data/<관리번호>/qc_manifest.csv`는 보고서에 포함할 파일을 정한다. 원본 CSV와 장비 파일은 `ndu/`, 변환한 JSON은 `parsed/`에 둔다. `ndu/sample_manifest.csv`가 없으면 관리번호 폴더의 [sample_manifest.csv](../../../data/M010010/sample_manifest.csv)를 읽는다. 이 입력표는 장비 측정 파일 목록에서 제외한다. [Summary와 장비 정보](original-sample-qc.md)는 별도 입력표에서 관리한다.
+`data/<관리번호>/qc_manifest.csv`는 보고서에 포함할 장비와 application을 정한다. 원본 CSV와 장비 파일은 `ndu/`, 변환한 JSON은 `parsed/`에 둔다. `ndu/sample_manifest.csv`가 없으면 관리번호 폴더의 [sample_manifest.csv](../../../data/M010010/sample_manifest.csv)를 읽는다. 이 입력표는 장비 측정 파일 목록에서 제외한다. [Summary와 장비 정보](original-sample-qc.md)는 별도 입력표에서 관리한다.
+
+원본 CSV를 `ndu/`에 두고 Original Sample QC의 NanoDrop 행에 application을 지정한 뒤 `python main.py 26M010005`를 실행한다. 일치하는 측정을 원본 파일명 순으로 읽으며 JSON이 없으면 `parsed/`에 생성한다. 같은 원본 파일명의 기존 JSON은 재사용하고 JSON만 있는 측정도 포함한다. 추가 측정은 별도 파일명으로 저장한다. 보고서 생성 중 입력표는 변경하지 않는다.
 
 새 관리번호는 QC 메타파일 등록 후 `python main.py M010001 --init-samples`처럼 실행한다. 선택한 application의 측정 행을 UTF-8 CSV로 생성한다. 기존 파일은 덮어쓰지 않는다. 이후 추가 측정은 같은 형식으로 행을 추가한다. [예제 입력표](../../../data/M010001/ndu/sample_manifest.csv)를 참고한다.
 
 | 열 | 입력 규칙 |
 |---|---|
-| source_file | JSON의 source_file과 동일한 원본 CSV 파일명. 확장자 포함 |
+| source_file | JSON의 source_file과 동일한 원본 CSV 파일명. .csv 확장자는 생략 가능 |
 | measurement_index | 원본의 # 번호. 파일마다 다시 시작할 수 있음 |
-| sample_name | 원문 대조용. Excel에서 텍스트로 불러와 1.00E+06 등의 표기 유지 |
+| sample_name | 원본과 대조한다. 파일명과 측정 번호가 일치하고 장비명이 정확히 Sample 뒤에 공백과 해당 측정 번호가 붙은 형태(예: Sample 1)이면 입력표의 비어 있지 않은 시료명을 사용한다. Excel에서 텍스트로 불러와 1.00E+06 등의 표기 유지 |
 | volume_ul | 사용자가 입력하는 부피(µL). 단위 없이 0 이상 숫자 또는 빈칸 |
 | result | 장비별 판정. Note 머리글 아래 왼쪽 값 |
 | note | 판정 사유 또는 메모. Note 머리글 아래 오른쪽 값 |

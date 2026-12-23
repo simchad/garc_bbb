@@ -34,7 +34,7 @@ NanoDrop UltraC의 RNA 내보내기 파일 1개를 기준으로 작성했다. 13
 | 키 | JSON 타입 | 예시 | 의미 | 리포트 |
 |---|---|---|---|---|
 | `measurement_index` | 정수 | 1 | CSV의 # 열. 파일 안에서 측정 행을 구분하는 번호 | 전달 |
-| `measured_at` | 문자열 | 2026-11-09T16:38:00 | 측정 일시. 시간대 정보 없음 | 전달 |
+| `measured_at` | 문자열 | 2026-11-09T16:38:00 | 측정 일시. 월/일/연도 뒤의 24시간제 또는 12시간제(AM/PM) 시각을 읽는다. 초가 없으면 00으로 기록하며 시간대 정보는 없다. | 전달 |
 | `sample_name` | 문자열 | `"1.00E+06"` | 시료명. 숫자로 변환하지 않고 원문 유지 | 전달 |
 | `concentration_ng_ul` | 숫자 | 352.19 | 농도(ng/µL) | 전달 |
 | `a260_a280` | 숫자 | 2.155 | A260/A280 흡광도 비율 | 전달 |
@@ -72,4 +72,4 @@ report = build_report_data(parsed)
 print(report["metadata"]["Application"], report["measurement_count"])
 ```
 
-예제 경로는 실제 파일명으로 바꾼다. [통합 리포트](../../../reports/qc_report.qmd)는 [관리번호별 메타파일](../../../data/M010001/qc_manifest.csv)에서 해당 보고서의 NanoDrop 파일을 순서대로 읽는다. [실행 방법](../../guides/reports/_structure.md)을 참고한다.
+예제 경로는 실제 파일명으로 바꾼다. [통합 리포트](../../../reports/qc_report.qmd)는 [관리번호별 메타파일](../../../data/26M000000/qc_manifest.csv)에 지정한 NanoDrop application의 측정을 원본 파일명 순으로 읽는다. [실행 방법](../../guides/reports/_structure.md)을 참고한다.

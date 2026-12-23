@@ -9,6 +9,7 @@ from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, StrictUndefined
 
 from mods.ndu import parse_csv
+from mods.ndu_sources import nanodrop_data, table_paths
 from mods.ndu_report import attach_samples, build_report_data, fixed
 from mods.qc_sections import (PLATFORMS, REPORTS, load_methods, logo, molecule,
                               platform_details, platform_key, read_summary)
@@ -22,6 +23,10 @@ def read_run(path):
         parsed = json.loads(path.read_text(encoding="utf-8-sig"))
     else:
         parsed = parse_csv(path, model=os.getenv("QC_NANODROP_MODEL"))
+    return validated_run(path, parsed)
+
+
+def validated_run(path, parsed):
     run = build_report_data(parsed)
     if not run["measurements"] or len(run["measurements"]) != run["measurement_count"]:
         raise ValueError(f"{path}: empty run or incorrect measurement_count")
@@ -69,8 +74,8 @@ def load_report(project=None, application=None, manifest=None, *, single=None):
             manifest = Path(manifest)
         with manifest.open(encoding="utf-8-sig", newline="") as stream:
             reader = csv.DictReader(stream)
-            required = {"project_number", "report", "application", "platform", "source"}
-            if not required.issubset(reader.fieldnames or []):
+            required = {"project_number", "report", "application", "platform"}
+            if set(reader.fieldnames or []) != required:
                 raise ValueError(f"Check manifest columns in {manifest}")
             entries = [row for row in reader
                        if row["report"].strip().casefold() == "original sample qc"]
@@ -83,35 +88,27 @@ def load_report(project=None, application=None, manifest=None, *, single=None):
         folder = manifest.parent
         entries = [row for row in entries if row["project_number"].strip() == project]
         if not application:
-            apps = {row["application"].strip().casefold() for row in entries if row["source"]}
+            apps = {row["application"].strip().casefold() for row in entries}
             if len(apps) > 1 and "rna" not in apps:
                 raise ValueError("Specify QC_APPLICATION for this project")
             application = next(iter(apps)) if len(apps) == 1 else "rna"
+        if not re.fullmatch(r"[\w-]+", application):
+            raise ValueError("Invalid application")
+        root = folder.resolve()
         seen = set()
         for row in entries:
             if row["application"].strip().casefold() != application.casefold():
                 continue
-            source = (row["source"] or "").strip()
-            if not source:
-                continue
             key = platform_key(row["platform"])
             if key not in tables:
-                raise ValueError(f"Unsupported QC input: {row['platform']} {source}")
-            path = (manifest.parent / source).resolve()
-            if not path.is_relative_to(manifest.parent.resolve()):
-                raise ValueError(f"Source outside project folder: {source}")
-            if path in seen:
-                raise ValueError(f"Duplicate QC source: {path}")
-            seen.add(path)
-            if key != "nanodrop":
-                tables[key].append(read_table(path))
+                raise ValueError(f"Unsupported QC platform: {key}")
+            if key in seen:
                 continue
-            run = read_run(path)
-            raw = run["metadata"]["Application"].strip().casefold()
-            if raw != application.casefold() and not (
-                    application.casefold() == "dna" and raw in ("ssdna", "dsdna")):
-                raise ValueError(f"Application mismatch: {path}")
-            runs.append(run)
+            seen.add(key)
+            if key == "nanodrop":
+                runs.extend(validated_run(path, data) for path, data in nanodrop_data(root, application))
+            else:
+                tables[key].extend(read_table(path) for path in table_paths(root, key, application))
         if not any(tables.values()):
             raise ValueError(f"No QC files for {project} / {application}")
 

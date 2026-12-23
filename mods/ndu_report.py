@@ -38,6 +38,10 @@ def export_time(filename):
     return None
 
 
+def _sample_source_key(filename):
+    return filename[:-4] if filename.casefold().endswith(".csv") else filename
+
+
 def fixed(value, places, *, group=False):
     if value is None:
         return "—"
@@ -61,7 +65,7 @@ def attach_samples(runs, path=None):
     for run in runs:
         run["exported_at"] = export_time(run["source_file"])
         for row in run["measurements"]:
-            key = (run["source_file"], row["measurement_index"])
+            key = (_sample_source_key(run["source_file"]), row["measurement_index"])
             if key in rows:
                 raise ValueError(f"Duplicate NanoDrop measurement: {key}")
             rows[key] = row
@@ -77,7 +81,7 @@ def attach_samples(runs, path=None):
         if not set(SAMPLE_FIELDS[:4]) <= fields or not fields.intersection({"note", "result"}):
             raise ValueError(f"Expected {SAMPLE_FIELDS} in {path}")
         for item in reader:
-            source = item["source_file"]
+            source = _sample_source_key(item["source_file"])
             if source not in sources:  # Other applications can share this manifest.
                 continue
             try:
@@ -87,10 +91,15 @@ def attach_samples(runs, path=None):
                     raise ValueError
             except (InvalidOperation, ValueError, TypeError) as exc:
                 raise ValueError(f"{path}:{reader.line_num}: invalid index or volume_ul") from exc
-            if key in seen or key not in rows or item["sample_name"] != rows[key]["sample_name"]:
+            if key in seen or key not in rows:
                 raise ValueError(f"{path}:{reader.line_num}: duplicate or mismatched sample {key}")
             seen.add(key)
             row = rows[key]
+            name = item["sample_name"]
+            if name != row["sample_name"]:
+                if row["sample_name"] != f"Sample {key[1]}" or not (name or "").strip():
+                    raise ValueError(f"{path}:{reader.line_num}: mismatched sample {key}")
+                row["sample_name"] = name
             row.update(volume_ul=volume, result=(item.get("result") or "").strip(),
                        note=(item.get("note") or "").strip())
             if volume and row["concentration_ng_ul"] is not None:

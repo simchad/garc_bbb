@@ -15,7 +15,7 @@ keywords: [멀티오믹스팀, 원시료 QC, Report 제목절, Summary, RNA, DNA
 
 | 입력표 | 선택 기준 | 내용 |
 |---|---|---|
-| [data/M010010/qc_manifest.csv](../data/M010010/qc_manifest.csv) | project_number, report, application, platform | 원본 또는 JSON 한 파일에 한 행. report는 original sample qc. source가 빈 행은 사용하지 않는다. |
+| [qc_manifest.csv](../data/26M000000/qc_manifest.csv) | project_number, platform, application, report | 장비·application·보고서 조합마다 한 행. report는 original sample qc. [파일 선택 규칙](../reports/_structure.md) |
 | [data/M010010/summary_manifest.csv](../data/M010010/summary_manifest.csv) | 관리번호, application | 보고서 하나에 한 행. 화면에 표시할 9개 값과 선택용 application을 입력한다. |
 | [data/M010010/sample_manifest.csv](../data/M010010/sample_manifest.csv) | source_file, measurement_index | 측정별 sample_name, volume_ul, result, note. ndu/sample_manifest.csv가 있으면 해당 파일이 우선이다. |
 | [data/platform_manifest.csv](../data/platform_manifest.csv) | platform | 공통 장비 정보와 선택한 Cat. No. 장비명당 한 행. |

@@ -18,7 +18,7 @@ verify: "python sync_rag.py --check"
 
 | 작업 | 확인할 원문과 핵심 규칙 |
 |---|---|
-| 파일 선택 | [보고서 규칙](docs/report/original-sample-qc.md) · 같은 관리번호의 등록 파일만 순서대로 읽고 빈 source는 건너뛴다. |
+| 파일 선택 | [4열 입력표와 경로](guides/reports/_structure.md) · NanoDrop은 ndu/와 parsed/, Qubit은 qubit/응용명/, TapeStation은 ts/응용명/에서 찾는다. |
 | Summary | `summary_manifest.csv`의 표시 문자열을 보존한다. 장비별 판정으로 전체 판정을 추정하지 않는다. |
 | NanoDrop | [JSON](docs/json/ndu-json.md) · [시료 표](docs/report/ndu-report.md) · `ndu/sample_manifest.csv` 우선, 없으면 관리번호 폴더의 동명 파일. 원본명과 측정 번호로 연결하고 반복 측정을 유지한다. |
 | Qubit · TS | 표시용 CSV를 지원한다. 장비 원본 파서는 미구현이다. [키트 사전](docs/platform/platform.md)은 platform과 Cat. No.로 조회한다. |

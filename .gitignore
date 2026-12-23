@@ -4,7 +4,6 @@
 # Keep shared CSV files and the example project.
 /data/*/
 !/data/26M000000/
-/data/*.png
 
 # Keep the example report directory.
 /output/*/

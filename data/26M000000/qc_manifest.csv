@@ -1,6 +1,6 @@
-project_number,platform,application,report,source
-26M000000,nanodrop,rna,original sample qc,parsed/RNA 2026_11_09 04_38_06 PM_20261109165516.json
-26M000000,qubit,rna,original sample qc,
-26M000000,TS,rna,original sample qc,
-26M000000,qubit,library,library qc,
-26M000000,AVITI,library,sequencing qc,
+project_number,platform,application,report
+26M000000,nanodrop,rna,original sample qc
+26M000000,qubit,rna,original sample qc
+26M000000,TS,rna,original sample qc
+26M000000,qubit,library,library qc
+26M000000,AVITI,library,sequencing qc

@@ -2,18 +2,19 @@
 
 [Original Sample QC Report 작성 규칙 및 Summary 입력표](../docs/original-sample-qc.md) · [NanoDrop 입력표 작성 및 표시 규칙](../docs/ndu-report.md)
 
-[qc_manifest.csv](../data/M010001/qc_manifest.csv)는 UTF-8 CSV다. M010001은 예제 관리번호이며 실제 의뢰 정보에 맞게 바꾼다. NanoDrop 측정 파일 하나당 한 줄을 등록한다.
+[qc_manifest.csv](../data/26M000000/qc_manifest.csv)는 UTF-8 CSV다. 관리번호·장비·application·보고서 조합마다 한 행만 작성한다.
 
-| project_number | platform | application | report | source |
-|---|---|---|---|---|
-| M010001 | nanodrop | rna | original sample qc | parsed/run1.json |
-| M010001 | nanodrop | rna | original sample qc | parsed/run2.json |
+| project_number | platform | application | report |
+|---|---|---|---|
+| 26M000000 | nanodrop | rna | original sample qc |
+| 26M000000 | qubit | rna | original sample qc |
+| 26M000000 | TS | rna | original sample qc |
 
-- 새 관리번호마다 `data/<관리번호>/`에 `qc_manifest.csv`, `ndu/`(원본), `parsed/`(JSON)를 둔다. 폴더명과 project_number를 일치시킨다. HTML 생성 시 같은 이름의 출력 폴더가 자동으로 생긴다.
-- source에는 해당 관리번호 폴더 안의 파일만 지정한다. 위 경로는 메타파일 기준 상대 경로다. 쉼표가 포함된 경로는 큰따옴표로 감싼다.
-- 같은 관리번호, application, report에 속한 파일을 등록 순으로 각각 표시한다. 파일 내 측정 번호와 반복 측정을 유지한다. 같은 경로의 중복 등록은 오류다.
-- CSV는 `mods.ndu.csv_to_json`으로 먼저 변환하거나 직접 등록할 수 있다. 직접 등록하면 메모리에서 파싱한다. 같은 측정의 CSV와 JSON을 동시에 등록하면 중복 집계되므로 한쪽만 등록한다.
-- 사용하지 않은 장비는 행을 생략하거나 source를 비운다. Qubit과 TS는 표시용 CSV만 지원한다. Library QC와 Sequencing Report 행은 현재 출력에서 제외한다.
+`data/<관리번호>/`의 폴더명과 project_number를 일치시킨다. 해당 폴더 안에서 다음 경로를 사용한다.
+
+- NanoDrop은 `ndu/`의 장비 CSV와 `parsed/`의 JSON에서 application이 일치하는 측정을 찾는다. 같은 원본 파일명의 JSON을 재사용하고 없으면 생성한다. [NanoDrop 규칙](../docs/ndu-report.md)
+- Qubit은 `qubit/<application>/`, TapeStation은 `ts/<application>/`에서 표시용 UTF-8 CSV를 읽는다. application 폴더명은 소문자로 쓴다. 예를 들어 `qubit/rna/results.csv`를 사용한다.
+- 장비별로 원본 파일명 순서와 파일 내 측정 순서를 유지한다. 데이터가 없는 장비는 생략한다. 현재 Original Sample QC만 출력한다.
 
 ## 실행
 
@@ -24,7 +25,7 @@ python main.py M010001
 python main.py M010002 --application dsDNA
 ```
 
-두 번째 명령은 해당 관리번호와 dsDNA 파일을 등록한 경우의 예다. 출력 경로는 `output/reports/<관리번호>/original_sample_qc_<application>.html`이다. 같은 조합을 다시 실행하면 해당 파일을 갱신한다.
+두 번째 명령은 해당 관리번호에 dsDNA 측정이 있는 경우의 예다. 출력 경로는 `output/reports/<관리번호>/original_sample_qc_<application>.html`이다. 같은 조합을 다시 실행하면 해당 파일을 갱신한다.
 
 Quarto와 Jupyter가 설치된 경우 공용 미리보기를 만들 수 있다.
 

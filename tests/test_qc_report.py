@@ -14,36 +14,37 @@ class ReportTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.manifest = Path(tmp.name) / "manifest.csv"
-        self.header = "project_number,platform,application,report,source\n"
-        self.entry = "M1,nanodrop,rna,original sample qc,"
+        self.header = "project_number,platform,application,report\n"
+        self.entry = "M1,nanodrop,rna,original sample qc\n"
         run = dict(instrument="NanoDrop", metadata={"Application": "RNA"},
                    measurement_count=1, measurements=[dict(
                        measurement_index=1, measured_at="2026-11-09T16:38:00",
                        sample_name="<A>", concentration_ng_ul=0,
                        a260_a280=2, a260_a230=None)])
+        self.parsed = self.manifest.parent / "parsed"
+        self.parsed.mkdir()
         for name in ("a", "b"):
             run["source_file"] = name + ".csv"
-            self.manifest.with_name(name + ".json").write_text(json.dumps(run))
+            (self.parsed / (name + ".json")).write_text(json.dumps(run))
 
     def test_selection_and_repeats(self):
-        self.manifest.write_text(self.header + self.entry + "b.json\n" +
-                                 "M2,nanodrop,rna,original sample qc,missing.json\n"
-                                 "M1,nanodrop,rna,library qc,missing.json\n"
-                                 "M1,nanodrop,dsDNA,original sample qc,missing.json\n" +
-                                 self.entry + "a.json\n")
+        self.manifest.write_text(self.header + self.entry +
+                                 "M2,nanodrop,rna,original sample qc\n"
+                                 "M1,TS,rna,library qc\n"
+                                 "M1,qubit,dsDNA,original sample qc\n" + self.entry)
         with self.assertRaisesRegex(ValueError, "QC_PROJECT"):
             load_report(manifest=self.manifest)
         data = load_report("M1", manifest=self.manifest)
         self.assertEqual((data["count"], data["name_count"]), (2, 1))
         html = render_html(data)
-        self.assertEqual([run["source_file"] for run in data["runs"]], ["b.csv", "a.csv"])
+        self.assertEqual([run["source_file"] for run in data["runs"]], ["a.csv", "b.csv"])
         self.assertNotIn("b.csv", html)
         self.assertNotIn("USB 내보내기", html)
         self.assertEqual(html.count("&lt;A&gt;"), 2)
         self.assertEqual(html.count("<td>2.000</td>\n<td>—</td>\n<td>0.0</td>"), 2)
 
     def test_sample_manifest(self):
-        self.manifest.write_text(self.header + self.entry + "a.json\n" + self.entry + "b.json\n")
+        self.manifest.write_text(self.header + self.entry)
         path = self.manifest.parent / "ndu/sample_manifest.csv"
         runs = load_report("M1", manifest=self.manifest)["runs"]
         create_sample_manifest(path, runs)
@@ -64,6 +65,27 @@ class ReportTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 load_report("M1", manifest=self.manifest)
 
+    def test_default_nanodrop_names(self):
+        self.manifest.write_text(self.header + self.entry)
+        path = self.parsed / "a.json"
+        parsed = json.loads(path.read_text())
+        samples = self.manifest.with_name("sample_manifest.csv")
+        samples.write_text("source_file,measurement_index,sample_name,volume_ul,result,note\n"
+                           "a,1,2605001N,20,OK,checked\n")
+        for label in ("Sample 1", "Sample 2", "named"):
+            parsed["measurements"][0].update(sample_name=label, concentration_ng_ul=332.39)
+            path.write_text(json.dumps(parsed))
+            if label != "Sample 1":
+                with self.assertRaisesRegex(ValueError, "mismatched sample"):
+                    load_report("M1", manifest=self.manifest)
+                continue
+            data = load_report("M1", manifest=self.manifest)
+            first, second = [run["measurements"][0] for run in data["runs"]]
+            self.assertEqual((first["sample_name"], first["result"], first["note"]),
+                             ("2605001N", "OK", "checked"))
+            self.assertEqual(second["volume_ul"], "")
+            self.assertIn("<td>20</td><td>6,647.8</td>", render_html(data))
+
     def test_display_and_export(self):
         self.assertEqual(fixed(352.15, 1), "352.2")
         self.assertEqual(fixed(2.1154, 3), "2.115")
@@ -71,14 +93,15 @@ class ReportTests(unittest.TestCase):
                          "2026-11-09 16:55:16")
         self.assertIsNone(export_time("RNA_20261309165516.csv"))
 
-    def test_invalid_sources(self):
-        self.manifest.write_text(self.header + (self.entry + "a.json\n") * 2)
+    def test_duplicate_and_application_filter(self):
+        self.manifest.write_text(self.header + self.entry)
+        (self.parsed / "duplicate.json").write_bytes((self.parsed / "a.json").read_bytes())
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             load_report("M1", manifest=self.manifest)
         with self.assertRaisesRegex(ValueError, "No QC"):
             load_report("M2", manifest=self.manifest)
-        self.manifest.write_text(self.header + self.entry.replace("rna", "dsDNA") + "a.json")
-        with self.assertRaisesRegex(ValueError, "mismatch"):
+        self.manifest.write_text(self.header + self.entry.replace("rna", "dsDNA"))
+        with self.assertRaisesRegex(ValueError, "No QC"):
             load_report("M1", "dsDNA", self.manifest)
 
     def test_project_folders_and_shared_methods(self):
@@ -87,8 +110,9 @@ class ReportTests(unittest.TestCase):
             folder = root / project
             folder.mkdir()
             (folder / "qc_manifest.csv").write_text(
-                self.header + self.entry.replace("M1", project) + "a.json\n")
-            (folder / "a.json").write_bytes((root / "a.json").read_bytes())
+                self.header + self.entry.replace("M1", project))
+            (folder / "parsed").mkdir()
+            (folder / "parsed/a.json").write_bytes((self.parsed / "a.json").read_bytes())
         with patch("mods.qc_report.DATA", root):
             with self.assertRaisesRegex(ValueError, "QC_PROJECT"):
                 load_report()
@@ -97,12 +121,12 @@ class ReportTests(unittest.TestCase):
             self.assertIn("Purity Assessment", html)
             self.assertNotIn("Concentration Assessment", html)
             self.assertNotIn("TapeStation", html)
-            (root / "M1/qc_manifest.csv").write_text(self.header + self.entry + "../M2/a.json\n")
+            from mods.ndu_sources import _inside
             with self.assertRaisesRegex(ValueError, "outside project"):
-                load_report("M1")
+                _inside(root / "M1", root / "M2/parsed/a.json")
 
     def test_summary_strings_and_existing_project_samples(self):
-        self.manifest.write_text(self.header + self.entry + "a.json\n")
+        self.manifest.write_text(self.header + self.entry)
         self.manifest.with_name("summary_manifest.csv").write_text(
             "관리번호,연구책임자,주문일자,인계일,실험일,샘플 수,적합,확인필요,부적합,application\n"
             "M1,A&B,26.01.05,2026/01/06,20260107,009,0,01,8,RNA\n", encoding="utf-8-sig")
@@ -118,10 +142,13 @@ class ReportTests(unittest.TestCase):
     def test_optional_platforms_and_method_numbering(self):
         root = self.manifest.parent
         for name in ("ts", "qubit"):
-            (root / f"{name}.csv").write_text("Sample,Value\nX,0.010\n")
-        entries = ("M1,TS,RNA,original sample qc,ts.csv\n"
-                   "M1,qubit,RNA,original sample qc,qubit.csv\n")
-        self.manifest.write_text(self.header + entries + self.entry + "a.json\n")
+            for app in ("rna", "dna"):
+                folder = root / name / app
+                folder.mkdir(parents=True)
+                (folder / "results.csv").write_text("Sample,Value\nX,0.010\n")
+        entries = ("M1,TS,RNA,original sample qc\n"
+                   "M1,qubit,RNA,original sample qc\n")
+        self.manifest.write_text(self.header + entries + self.entry)
         html = render_html(load_report("M1", manifest=self.manifest))
         self.assertLess(html.index('class="nanodrop"'), html.index('class="qubit"'))
         self.assertLess(html.index('class="qubit"'), html.index('class="tapestation"'))
@@ -131,7 +158,7 @@ class ReportTests(unittest.TestCase):
         self.assertLess(html.index("5. Quality Assessment Criteria"), html.index("NanoDrop 기반 purity"))
         self.assertNotIn("Library Profile", html)
         self.manifest.write_text(self.header + entries.replace("RNA", "DNA") +
-                                 "M1,nanodrop,DNA,original sample qc,\n")
+                                 "M1,nanodrop,DNA,original sample qc\n")
         html = render_html(load_report("M1", manifest=self.manifest))
         self.assertIn("QC Result of DNA", html)
         self.assertNotIn("Purity Assessment", html)
@@ -139,16 +166,17 @@ class ReportTests(unittest.TestCase):
         self.assertIn("<td>0.010</td>", html)
 
     def test_sample_table_amount_and_note(self):
-        self.manifest.write_text(self.header + self.entry + "a.json\n")
-        path = self.manifest.with_name("a.json")
+        self.manifest.write_text(self.header + self.entry)
+        path = self.parsed / "a.json"
         parsed = json.loads(path.read_text())
         parsed["measurements"][0]["concentration_ng_ul"] = 362.62
         path.write_text(json.dumps(parsed))
         samples = self.manifest.with_name("sample_manifest.csv")
         for volume, expected in (("20", "7,252.4"), ("3000", "1,087,860.0"), ("0", "0.0"), ("", "—")):
             samples.write_text("source_file,measurement_index,sample_name,volume_ul,note\n"
-                               f"a.csv,1,<A>,{volume},x&y\n")
+                               f"a,1,<A>,{volume},x&y\n")
             html = render_html(load_report("M1", manifest=self.manifest))
+            self.assertIn(f"<td>{volume or '—'}</td>", html)
             self.assertIn(f"<td>{expected}</td>", html)
             self.assertIn('<td data-field="result">—</td><td data-field="note">x&amp;y</td>', html)
             self.assertIn('<th rowspan="2" colspan="2">Note</th>', html)
@@ -178,7 +206,7 @@ class ReportTests(unittest.TestCase):
         self.assertFalse(matches_project("26-M01-0010", "26M010010"))
 
     def test_header_and_platform_table(self):
-        self.manifest.write_text(self.header + self.entry + "a.json\n")
+        self.manifest.write_text(self.header + self.entry)
         data = load_report("M1", manifest=self.manifest)
         data["summary"][0] = ("관리번호", "26-M01-0010")
         html = render_html(data)
